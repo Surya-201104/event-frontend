@@ -1,0 +1,69 @@
+.tickets-container {
+  padding: 40px;
+  max-width: 800px;
+  margin: auto;
+}
+
+.ticket-card {
+  background: white;
+  padding: 20px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.status {
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-weight: bold;
+  text-transform: capitalize;
+}
+
+.status.paid,
+.status.confirmed {
+  background: #d4edda;
+  color: green;
+}
+
+.status.pending {
+  background: #fff3cd;
+  color: orange;
+}
+
+.status.cancelled,
+.status.refunded {
+  background: #f8d7da;
+  color: red;
+}
+
+.ticket-actions {
+  margin-top: 15px;
+}
+
+.cancel-btn {
+  background: red;
+  color: white;
+  border: none;
+  padding: 8px 15px;
+  margin-right: 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.download-btn {
+  background: #007bff;
+  color: white;
+  border: none;
+  padding: 8px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.delete-btn {
+  background: #6c757d;
+  color: white;
+  border: none;
+  padding: 8px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+}
