@@ -1,33 +1,20 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { eventAPI } from "../api/api";
 import EventCard from "../components/EventCard";
 import EventFilters from "../components/EventFilters";
 
-const INITIAL_FILTERS = {
-  search: "",
-  location: "",
-  category: "",
-  minPrice: "",
-  maxPrice: "",
-  dateFrom: "",
-  dateTo: "",
-};
-
 const EventList = () => {
   const [events, setEvents] = useState([]);
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const fetchEvents = async (activeFilters = INITIAL_FILTERS) => {
+  const fetchEvents = async () => {
     try {
       setLoading(true);
       setError("");
-      const params = Object.fromEntries(
-        Object.entries(activeFilters).filter(([, value]) => value !== ""),
-      );
-      const response = await eventAPI.getAllEvents(params);
-      setEvents(response.data);
+      const response = await eventAPI.getAllEvents();
+      setEvents(Array.isArray(response.data) ? response.data : []);
     } catch (err) {
       setError("Failed to fetch events");
       console.error(err);
@@ -40,6 +27,29 @@ const EventList = () => {
     fetchEvents();
   }, []);
 
+  const visibleEvents = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return events;
+
+    const tokens = query.split(/\s+/).filter(Boolean);
+
+    return events.filter((event) => {
+      const searchableText = [
+        event?.title,
+        event?.description,
+        event?.organizerName,
+        event?.location,
+        event?.venue,
+        event?.category,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      return tokens.every((token) => searchableText.includes(token));
+    });
+  }, [events, searchQuery]);
+
   if (loading) return <div className="loading">Loading events...</div>;
   if (error) return <div className="alert alert-error">{error}</div>;
 
@@ -47,19 +57,22 @@ const EventList = () => {
     <div>
       <h1>Explore Events</h1>
       <EventFilters
-        filters={filters}
-        setFilters={setFilters}
-        onSearch={(activeFilters) => fetchEvents(activeFilters || filters)}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
       />
 
-      {events.length === 0 ? (
+      {visibleEvents.length === 0 ? (
         <div className="empty-state">
           <h2>No events found</h2>
-          <p>Try adjusting your filters or check back later.</p>
+          <p>
+            {searchQuery
+              ? "Try a different search term."
+              : "No events are available right now."}
+          </p>
         </div>
       ) : (
         <div className="events-grid">
-          {events.map((event) => (
+          {visibleEvents.map((event) => (
             <EventCard key={event._id} event={event} />
           ))}
         </div>

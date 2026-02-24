@@ -24,7 +24,7 @@ const EventCard = ({ event, onDelete, onEdit }) => {
         <p className="event-location">Location: {eventLocation}</p>
         <p className="event-date">
           Date: {new Date(event.date).toLocaleDateString()}
-          {event.startTime ? ` • ${event.startTime}` : ""}
+          {event.startTime ? ` - ${event.startTime}` : ""}
         </p>
         <p className="event-price">Starts at INR {event.price}</p>
         <div className="event-actions">

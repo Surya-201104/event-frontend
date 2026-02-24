@@ -15,6 +15,22 @@ export const AuthProvider = ({ children }) => {
   const [hasManagedEvents, setHasManagedEvents] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  const clearSession = useCallback(() => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("userInfo");
+    setToken(null);
+    setUser(null);
+    setHasManagedEvents(false);
+  }, []);
+
+  const readUserInfo = () => {
+    try {
+      return JSON.parse(localStorage.getItem("userInfo") || "{}");
+    } catch (error) {
+      return {};
+    }
+  };
+
   const hydrateFromStorage = () => {
     const storedToken = localStorage.getItem("token");
     const userInfoRaw = localStorage.getItem("userInfo");
@@ -44,7 +60,7 @@ export const AuthProvider = ({ children }) => {
 
   const refreshEventAdminAccess = useCallback(async () => {
     const tokenInStorage = localStorage.getItem("token");
-    const userInfo = JSON.parse(localStorage.getItem("userInfo") || "{}");
+    const userInfo = readUserInfo();
     const targetUserId = user?.id || userInfo._id;
 
     if (!tokenInStorage || !targetUserId) {
@@ -66,10 +82,14 @@ export const AuthProvider = ({ children }) => {
       );
       return managed;
     } catch (error) {
+      if (error?.response?.status === 401) {
+        clearSession();
+        return false;
+      }
       console.error("Failed to refresh event-admin access:", error);
       return false;
     }
-  }, [user?.id]);
+  }, [clearSession, user?.id]);
 
   const refreshProfile = useCallback(async () => {
     if (!localStorage.getItem("token")) return;
@@ -99,9 +119,13 @@ export const AuthProvider = ({ children }) => {
         }),
       );
     } catch (error) {
+      if (error?.response?.status === 401) {
+        clearSession();
+        return;
+      }
       console.error("Failed to refresh profile:", error);
     }
-  }, []);
+  }, [clearSession]);
 
   useEffect(() => {
     const initialize = async () => {
@@ -149,11 +173,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userInfo");
-    setToken(null);
-    setUser(null);
-    setHasManagedEvents(false);
+    clearSession();
   };
 
   const updateUserPlan = (updatedUser, newToken) => {

@@ -1,7 +1,11 @@
-import api from "../utils/api";
+import axios from "axios";
+
+const API_BASE_URL =
+  process.env.REACT_APP_API_URL || "https://event-4-d76b.onrender.com/api";
+const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
 
 const axiosInstance = axios.create({
-  baseURL: "http://localhost:5000",
+  baseURL: API_ORIGIN,
 });
 
 axiosInstance.interceptors.request.use((config) => {

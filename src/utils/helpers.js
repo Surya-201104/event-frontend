@@ -44,29 +44,57 @@ export const getInitials = (name) => {
     .toUpperCase();
 };
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:5000/api";
+const API_BASE_URL =
+  process.env.REACT_APP_API_URL || "https://event-4-d76b.onrender.com/api";
 const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
 
+export const resolveMediaUrl = (rawUrl) => {
+  const normalized = String(rawUrl || "").trim();
+  if (!normalized) return "";
+
+  if (
+    normalized.startsWith("http://") ||
+    normalized.startsWith("https://") ||
+    normalized.startsWith("data:")
+  ) {
+    return normalized;
+  }
+
+  if (normalized.startsWith("/")) {
+    return `${API_ORIGIN}${normalized}`;
+  }
+
+  return `${API_ORIGIN}/${normalized}`;
+};
+
 export const getEventImage = (event) => {
-  const rawImage = event?.imageUrl || event?.image || "";
+  const imageMedia = Array.isArray(event?.media)
+    ? event.media.find(
+        (item) =>
+          String(item?.type || "").toLowerCase() === "image" && item?.url,
+      )
+    : null;
 
-  if (rawImage) {
-    if (
-      rawImage.startsWith("http://") ||
-      rawImage.startsWith("https://") ||
-      rawImage.startsWith("data:")
-    ) {
-      return rawImage;
-    }
+  const resolvedImage = resolveMediaUrl(
+    imageMedia?.url || event?.imageUrl || event?.image,
+  );
 
-    if (rawImage.startsWith("/")) {
-      return `${API_ORIGIN}${rawImage}`;
-    }
-
-    return `${API_ORIGIN}/${rawImage}`;
+  if (resolvedImage) {
+    return resolvedImage;
   }
 
   const seedSource = event?._id || event?.title || "event";
   const seed = encodeURIComponent(String(seedSource).toLowerCase().replace(/\s+/g, "-"));
   return `https://picsum.photos/seed/${seed}/800/400`;
+};
+
+export const getEventVideo = (event) => {
+  const videoMedia = Array.isArray(event?.media)
+    ? event.media.find(
+        (item) =>
+          String(item?.type || "").toLowerCase() === "video" && item?.url,
+      )
+    : null;
+
+  return resolveMediaUrl(videoMedia?.url || event?.videoUrl);
 };

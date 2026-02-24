@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { eventAPI } from "../api/api";
 import { useAuth } from "../context/AuthContext";
+import { resolveMediaUrl } from "../utils/helpers";
 
 const DEFAULT_TICKET_TYPE = {
   name: "General Admission",
@@ -29,8 +30,13 @@ const EVENT_CATEGORIES = [
   "general",
 ];
 
+const MAX_MEDIA_FILES = 5;
+const MAX_MEDIA_BYTES = 50 * 1024 * 1024;
+
 const CreateEvent = () => {
   const { refreshEventAdminAccess } = useAuth();
+  const navigate = useNavigate();
+  const locationState = useLocation();
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -39,17 +45,15 @@ const CreateEvent = () => {
     startTime: "",
     endTime: "",
     location: "",
-    imageUrl: "",
-    videoUrl: "",
     isPremiumOnly: false,
     premiumPerks: "",
   });
   const [ticketTypes, setTicketTypes] = useState([{ ...DEFAULT_TICKET_TYPE }]);
   const [schedule, setSchedule] = useState([{ ...DEFAULT_SCHEDULE_ITEM }]);
+  const [mediaFiles, setMediaFiles] = useState([]);
+  const [existingMedia, setExistingMedia] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
-  const locationState = useLocation();
   const [isEditing, setIsEditing] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
@@ -65,8 +69,6 @@ const CreateEvent = () => {
       startTime: eventToEdit.startTime || "",
       endTime: eventToEdit.endTime || "",
       location: eventToEdit.location || eventToEdit.venue || "",
-      imageUrl: eventToEdit.imageUrl || eventToEdit.image || "",
-      videoUrl: eventToEdit.videoUrl || "",
       isPremiumOnly: !!eventToEdit.isPremiumOnly,
       premiumPerks: eventToEdit.premiumPerks || "",
     });
@@ -97,6 +99,12 @@ const CreateEvent = () => {
         : [{ ...DEFAULT_SCHEDULE_ITEM }],
     );
 
+    setExistingMedia(
+      Array.isArray(eventToEdit.media)
+        ? eventToEdit.media.filter((item) => item?.url)
+        : [],
+    );
+    setMediaFiles([]);
     setIsEditing(true);
     setEditingId(eventToEdit._id);
   }, [locationState.state]);
@@ -151,6 +159,34 @@ const CreateEvent = () => {
     );
   };
 
+  const handleMediaChange = (e) => {
+    const files = Array.from(e.target.files || []);
+
+    if (files.length > MAX_MEDIA_FILES) {
+      setError(`You can upload up to ${MAX_MEDIA_FILES} files.`);
+      return;
+    }
+
+    const invalidType = files.find(
+      (file) =>
+        !String(file.type || "").startsWith("image/") &&
+        !String(file.type || "").startsWith("video/"),
+    );
+    if (invalidType) {
+      setError("Only image and video files are supported.");
+      return;
+    }
+
+    const oversized = files.find((file) => Number(file.size) > MAX_MEDIA_BYTES);
+    if (oversized) {
+      setError(`"${oversized.name}" exceeds the 50MB file size limit.`);
+      return;
+    }
+
+    setError("");
+    setMediaFiles(files);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -189,15 +225,24 @@ const CreateEvent = () => {
         }))
         .filter((item) => item.title);
 
-      const payload = {
-        ...formData,
-        imageUrl: String(formData.imageUrl || "").trim(),
-        videoUrl: String(formData.videoUrl || "").trim(),
-        venue: formData.location,
-        price: normalizedTicketTypes[0].price,
-        ticketTypes: normalizedTicketTypes,
-        schedule: normalizedSchedule,
-      };
+      const payload = new FormData();
+      payload.append("title", String(formData.title || "").trim());
+      payload.append("description", String(formData.description || "").trim());
+      payload.append("category", String(formData.category || "general"));
+      payload.append("date", String(formData.date || ""));
+      payload.append("startTime", String(formData.startTime || "").trim());
+      payload.append("endTime", String(formData.endTime || "").trim());
+      payload.append("location", String(formData.location || "").trim());
+      payload.append("venue", String(formData.location || "").trim());
+      payload.append("price", String(normalizedTicketTypes[0].price));
+      payload.append("isPremiumOnly", String(!!formData.isPremiumOnly));
+      payload.append("premiumPerks", String(formData.premiumPerks || "").trim());
+      payload.append("ticketTypes", JSON.stringify(normalizedTicketTypes));
+      payload.append("schedule", JSON.stringify(normalizedSchedule));
+
+      mediaFiles.forEach((file) => {
+        payload.append("media", file);
+      });
 
       if (isEditing && editingId) {
         const response = await eventAPI.updateEvent(editingId, payload);
@@ -310,28 +355,65 @@ const CreateEvent = () => {
         </div>
 
         <div className="form-group">
-          <label htmlFor="imageUrl">Event Image URL</label>
+          <label htmlFor="media">Upload Event Media (Images/Videos)</label>
           <input
-            type="url"
-            id="imageUrl"
-            name="imageUrl"
-            value={formData.imageUrl}
-            onChange={handleChange}
-            placeholder="https://example.com/event-image.jpg"
+            type="file"
+            id="media"
+            accept="image/*,video/*"
+            multiple
+            onChange={handleMediaChange}
           />
+          <small style={{ color: "#6b7280" }}>
+            Upload up to {MAX_MEDIA_FILES} files, max 50MB each.
+          </small>
         </div>
 
-        <div className="form-group">
-          <label htmlFor="videoUrl">Event Video URL</label>
-          <input
-            type="url"
-            id="videoUrl"
-            name="videoUrl"
-            value={formData.videoUrl}
-            onChange={handleChange}
-            placeholder="https://youtube.com/watch?v=..."
-          />
-        </div>
+        {existingMedia.length > 0 && (
+          <div style={{ marginBottom: "1rem" }}>
+            <h4 style={{ marginBottom: "0.5rem" }}>Existing Media</h4>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                gap: "0.75rem",
+              }}
+            >
+              {existingMedia.map((item, index) => {
+                const resolved = resolveMediaUrl(item.url);
+                const mediaType = String(item.type || "").toLowerCase();
+                return (
+                  <div key={`${item.url}-${index}`}>
+                    {mediaType === "video" ? (
+                      <video
+                        src={resolved}
+                        controls
+                        preload="metadata"
+                        style={{ width: "100%", borderRadius: "6px" }}
+                      />
+                    ) : (
+                      <img
+                        src={resolved}
+                        alt={`Event media ${index + 1}`}
+                        style={{ width: "100%", borderRadius: "6px" }}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {mediaFiles.length > 0 && (
+          <div style={{ marginBottom: "1rem" }}>
+            <h4 style={{ marginBottom: "0.5rem" }}>Selected Uploads</h4>
+            {mediaFiles.map((file) => (
+              <div key={`${file.name}-${file.size}`} style={{ marginBottom: "0.35rem" }}>
+                {file.name} ({Math.ceil(file.size / 1024)} KB)
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="form-group">
           <label style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>

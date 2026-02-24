@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+﻿import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { eventAPI, paymentAPI } from "../api/api";
 
@@ -335,7 +335,7 @@ const Booking = () => {
                   Number(ticketType.quantity || 0) - Number(ticketType.sold || 0);
                 return (
                   <option key={ticketType._id} value={ticketType._id}>
-                    {ticketType.name} • INR {ticketType.price} • {Math.max(available, 0)} left
+                    {ticketType.name} - INR {ticketType.price} - {Math.max(available, 0)} left
                   </option>
                 );
               })}
@@ -515,3 +515,4 @@ const Booking = () => {
 };
 
 export default Booking;
+

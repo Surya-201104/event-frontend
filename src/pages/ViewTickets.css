@@ -1,69 +1,122 @@
 .tickets-container {
-  padding: 40px;
-  max-width: 800px;
-  margin: auto;
+  width: min(940px, 100%);
+  margin: 0 auto;
+  padding: 0.2rem 0 0.8rem;
+}
+
+.tickets-container h2 {
+  margin-bottom: 0.8rem;
 }
 
 .ticket-card {
-  background: white;
-  padding: 20px;
-  margin-bottom: 20px;
-  border-radius: 12px;
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  border-radius: 18px;
+  padding: 1rem;
+  margin-bottom: 0.9rem;
+  border: 1px solid rgba(9, 24, 42, 0.14);
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 16px 34px rgba(9, 24, 42, 0.12);
+}
+
+.ticket-card h3 {
+  margin: 0 0 0.55rem;
+}
+
+.ticket-card p {
+  font-size: 0.9rem;
+  margin-bottom: 0.38rem;
+  color: #31485f;
+}
+
+.ticket-card strong {
+  color: #10283f;
 }
 
 .status {
-  padding: 5px 12px;
-  border-radius: 20px;
-  font-weight: bold;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.26rem 0.62rem;
+  font-size: 0.76rem;
+  font-weight: 700;
   text-transform: capitalize;
 }
 
 .status.paid,
 .status.confirmed {
-  background: #d4edda;
-  color: green;
+  background: rgba(31, 143, 88, 0.16);
+  color: #16613c;
 }
 
 .status.pending {
-  background: #fff3cd;
-  color: orange;
+  background: rgba(197, 145, 47, 0.16);
+  color: #835810;
 }
 
 .status.cancelled,
 .status.refunded {
-  background: #f8d7da;
-  color: red;
+  background: rgba(191, 66, 50, 0.15);
+  color: #7a261d;
 }
 
 .ticket-actions {
-  margin-top: 15px;
+  margin-top: 0.78rem;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.cancel-btn,
+.download-btn,
+.delete-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 0.62rem 0.95rem;
+  font-family: "Sora", sans-serif;
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.cancel-btn:hover,
+.download-btn:hover,
+.delete-btn:hover {
+  transform: translateY(-1px);
 }
 
 .cancel-btn {
-  background: red;
-  color: white;
-  border: none;
-  padding: 8px 15px;
-  margin-right: 10px;
-  border-radius: 8px;
-  cursor: pointer;
+  color: #fff8f8;
+  background: linear-gradient(120deg, #bf4232, #9f2f22);
+  box-shadow: 0 10px 24px rgba(159, 47, 34, 0.24);
 }
 
 .download-btn {
-  background: #007bff;
-  color: white;
-  border: none;
-  padding: 8px 15px;
-  border-radius: 8px;
-  cursor: pointer;
+  color: #f5fcff;
+  background: linear-gradient(120deg, #0f766e, #0e4f6c);
+  box-shadow: 0 10px 24px rgba(15, 118, 110, 0.26);
 }
 
 .delete-btn {
-  background: #6c757d;
-  color: white;
-  border: none;
-  padding: 8px 15px;
-  border-radius: 8px;
-  cursor: pointer;
+  color: #eef4fa;
+  background: linear-gradient(120deg, #44586d, #304355);
+  box-shadow: 0 10px 24px rgba(48, 67, 85, 0.22);
+}
+
+@media (max-width: 640px) {
+  .ticket-card {
+    padding: 0.84rem;
+  }
+
+  .ticket-actions {
+    flex-direction: column;
+  }
+
+  .cancel-btn,
+  .download-btn,
+  .delete-btn {
+    width: 100%;
+  }
 }

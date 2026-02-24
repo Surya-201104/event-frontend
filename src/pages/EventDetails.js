@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { eventAPI } from "../api/api";
 import { useAuth } from "../context/AuthContext";
-import { getEventImage } from "../utils/helpers";
+import { getEventImage, getEventVideo } from "../utils/helpers";
 
 const EventDetails = () => {
   const { id } = useParams();
@@ -28,6 +28,7 @@ const EventDetails = () => {
   }, [id]);
 
   const eventImage = useMemo(() => getEventImage(event), [event]);
+  const eventVideo = useMemo(() => getEventVideo(event), [event]);
 
   if (loading) return <div className="loading">Loading...</div>;
   if (error) return <div className="alert alert-error">{error}</div>;
@@ -35,10 +36,10 @@ const EventDetails = () => {
 
   const isPremium = user?.plan === "premium";
   const isPremiumEvent = !!event.isPremiumOnly;
-  const isApproved =
-    !event.approvalStatus || event.approvalStatus === "approved";
+  const isApproved = !event.approvalStatus || event.approvalStatus === "approved";
   const canBook = isAuthenticated && isApproved && (!isPremiumEvent || isPremium);
-  const hasTicketTypes = Array.isArray(event.ticketTypes) && event.ticketTypes.length > 0;
+  const hasTicketTypes =
+    Array.isArray(event.ticketTypes) && event.ticketTypes.length > 0;
   const hasSchedule = Array.isArray(event.schedule) && event.schedule.length > 0;
 
   return (
@@ -71,7 +72,7 @@ const EventDetails = () => {
           {isPremiumEvent && (
             <div className="alert alert-info" style={{ marginBottom: "1rem" }}>
               Pro-only event
-              {event.premiumPerks ? ` • ${event.premiumPerks}` : ""}
+              {event.premiumPerks ? ` - ${event.premiumPerks}` : ""}
             </div>
           )}
 
@@ -124,17 +125,26 @@ const EventDetails = () => {
         <p>{event.description}</p>
       </div>
 
-      {event.videoUrl && (
+      {eventVideo && (
         <div style={{ marginTop: "2rem" }}>
           <h2>Event Video</h2>
-          <a
-            href={event.videoUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="btn btn-secondary"
-          >
-            Watch Event Video
-          </a>
+          {/\/uploads\/videos\//.test(eventVideo) ? (
+            <video
+              controls
+              preload="metadata"
+              src={eventVideo}
+              style={{ width: "100%", maxWidth: "720px", borderRadius: "8px" }}
+            />
+          ) : (
+            <a
+              href={eventVideo}
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-secondary"
+            >
+              Watch Event Video
+            </a>
+          )}
         </div>
       )}
 
@@ -186,7 +196,7 @@ const EventDetails = () => {
               <p style={{ marginBottom: "0.35rem", color: "#374151" }}>
                 {session.startTime || "TBA"}
                 {session.endTime ? ` - ${session.endTime}` : ""}
-                {session.speaker ? ` • Speaker: ${session.speaker}` : ""}
+                {session.speaker ? ` - Speaker: ${session.speaker}` : ""}
               </p>
               {session.description && <p>{session.description}</p>}
             </div>
